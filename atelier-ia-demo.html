@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atelier.IA — Architecture</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garant:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #07070F; font-family: 'Cormorant Garant', serif; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: #C9A84C44; border-radius: 2px; }
+
+#header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 28px; border-bottom: 1px solid #ffffff08; flex-shrink: 0;
+}
+#header .logo { font-family: 'DM Mono', monospace; font-size: 11px; color: #C9A84C; letter-spacing: 0.18em; }
+#header .subtitle { font-size: 13px; color: #ffffff35; font-style: italic; margin-left: 14px; }
+#header .tag { font-family: 'DM Mono', monospace; font-size: 8px; color: #ffffff20; letter-spacing: 0.12em; }
+#header .left { display: flex; align-items: center; gap: 0; }
+#header .sep { width: 1px; height: 12px; background: #ffffff15; margin: 0 14px; }
+
+#main { flex: 1; display: flex; overflow: hidden; }
+#graph-area { flex: 1; position: relative; overflow: hidden; cursor: default; }
+#graph-area svg.bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.3; pointer-events: none; }
+#graph-area .ambient { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, #C9A84C07 0%, transparent 70%); pointer-events: none; }
+#graph-svg { width: 100%; height: 100%; position: relative; }
+
+#panel {
+  width: 300px; min-width: 300px; background: #090914;
+  border-left: 1px solid #ffffff08; display: flex; flex-direction: column;
+  height: 100%; overflow: hidden; transition: all 0.3s ease;
+}
+#panel-accent { height: 3px; transition: background 0.3s; }
+#panel-header { padding: 18px 20px 14px; border-bottom: 1px solid #ffffff08; display: flex; justify-content: space-between; align-items: flex-start; flex-shrink: 0; }
+#panel-badge { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.15em; margin-bottom: 5px; opacity: 0.8; }
+#panel-title { font-size: 17px; font-weight: 500; color: #EEE8D8; line-height: 1.25; }
+#panel-close { background: none; border: none; color: #ffffff44; font-size: 22px; cursor: pointer; padding: 0 0 0 10px; line-height: 1; flex-shrink: 0; }
+#panel-close:hover { color: #ffffff88; }
+#panel-body { flex: 1; overflow-y: auto; padding: 14px 20px 24px; }
+#panel-desc { font-size: 13px; color: #C0B8A8; line-height: 1.7; margin-bottom: 18px; font-style: italic; }
+
+.section-title { font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 0.12em; margin-bottom: 9px; opacity: 0.8; }
+.tags-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+.tag-item { border-radius: 3px; padding: 3px 8px; font-family: 'DM Mono', monospace; font-size: 8.5px; opacity: 0.85; }
+
+.feature-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+.feature-dot { font-size: 10px; margin-top: 2px; flex-shrink: 0; }
+.feature-text { font-size: 12.5px; color: #B0A898; line-height: 1.5; }
+
+.subagent-item { border-radius: 4px; padding: 8px 10px; margin-bottom: 6px; }
+.subagent-name { font-family: 'DM Mono', monospace; font-size: 9px; margin-bottom: 3px; }
+.subagent-desc { font-size: 11.5px; color: #807870; line-height: 1.4; }
+
+.flow-item { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+.flow-num { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 8px; flex-shrink: 0; margin-top: 1px; }
+.flow-text { font-size: 12px; color: #A09890; line-height: 1.55; }
+
+.mb16 { margin-bottom: 16px; }
+
+/* Empty state */
+#empty-state { width: 280px; min-width: 280px; display: flex; flex-direction: column; justify-content: center; padding: 32px 22px; border-left: 1px solid #ffffff08; }
+#empty-state h2 { font-size: 21px; color: #EEE8D850; margin-bottom: 8px; font-style: italic; }
+#empty-state p { font-family: 'DM Mono', monospace; font-size: 9px; color: #ffffff25; line-height: 1.9; margin-bottom: 26px; }
+.legend-item { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.legend-sym { font-size: 12px; width: 16px; }
+.legend-label { font-family: 'DM Mono', monospace; font-size: 9px; opacity: 0.65; }
+.conn-box { margin-top: 26px; padding: 12px 14px; background: #C9A84C08; border: 1px solid #C9A84C18; border-radius: 4px; }
+.conn-title { font-family: 'DM Mono', monospace; font-size: 8px; color: #C9A84C; letter-spacing: 0.1em; margin-bottom: 8px; opacity: 0.7; }
+.conn-item { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+.conn-label { font-family: 'DM Mono', monospace; font-size: 8px; color: #ffffff35; }
+
+/* Node hover */
+.node-circle { transition: all 0.2s ease; }
+.node-group { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="left">
+    <span class="logo">✦ ATELIER.IA</span>
+    <span class="sep"></span>
+    <span class="subtitle">Architecture de la plateforme</span>
+  </div>
+  <span class="tag">MODE & JOAILLERIE · TPE/PME</span>
+</div>
+
+<div id="main">
+  <div id="graph-area">
+    <svg class="bg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.8" fill="#C9A84C" opacity="0.35"/>
+        </pattern>
+        <radialGradient id="fade" cx="50%" cy="50%" r="50%">
+          <stop offset="20%" stop-color="#07070F" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#07070F" stop-opacity="1"/>
+        </radialGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#dots)"/>
+      <rect width="100%" height="100%" fill="url(#fade)"/>
+    </svg>
+    <div class="ambient"></div>
+
+    <svg id="graph-svg" viewBox="0 0 800 720" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="9" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <!-- Edges drawn by JS -->
+      <g id="edges"></g>
+      <!-- Nodes drawn by JS -->
+      <g id="nodes"></g>
+    </svg>
+  </div>
+
+  <!-- Empty state (shown by default) -->
+  <div id="empty-state">
+    <h2>Explorez l'architecture</h2>
+    <p>Cliquez sur un nœud pour<br>découvrir son rôle dans<br>la plateforme.</p>
+    <div class="legend-item"><span class="legend-sym" style="color:#C9A84C">✦</span><span class="legend-label" style="color:#C9A84C">DA Profile — cœur</span></div>
+    <div class="legend-item"><span class="legend-sym" style="color:#E8A87C">◈</span><span class="legend-label" style="color:#E8A87C">Agents Tier 1</span></div>
+    <div class="legend-item"><span class="legend-sym" style="color:#7CB9A8">◇</span><span class="legend-label" style="color:#7CB9A8">Agents Tier 2</span></div>
+    <div class="legend-item"><span class="legend-sym" style="color:#C98CA8">◉</span><span class="legend-label" style="color:#C98CA8">Brand Asset</span></div>
+    <div class="legend-item"><span class="legend-sym" style="color:#8B9BCA">⬡</span><span class="legend-label" style="color:#8B9BCA">Infrastructure RAG</span></div>
+    <div class="conn-box">
+      <div class="conn-title">─── CONNEXIONS</div>
+      <div class="conn-item">
+        <svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#C9A84C" stroke-width="1.2"/></svg>
+        <span class="conn-label">flux DA Profile</span>
+      </div>
+      <div class="conn-item">
+        <svg width="28" height="6"><line x1="0" y1="3" x2="28" y2="3" stroke="#8B9BCA" stroke-width="0.8" stroke-dasharray="4 4"/></svg>
+        <span class="conn-label">connexion secondaire</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detail panel (hidden by default) -->
+  <div id="panel" style="display:none">
+    <div id="panel-accent"></div>
+    <div id="panel-header">
+      <div>
+        <div id="panel-badge"></div>
+        <div id="panel-title"></div>
+      </div>
+      <button id="panel-close" onclick="closePanel()">×</button>
+    </div>
+    <div id="panel-body">
+      <div id="panel-desc"></div>
+      <div id="panel-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NODES = {
+  da_profile: { label:"DA Profile", sublabel:"Directrice Artistique IA", sym:"✦", color:"#C9A84C", r:68, x:400, y:310 },
+  instagram:  { label:"Instagram",  sublabel:"Agent Contenu",            sym:"◈", color:"#E8A87C", r:50, x:185, y:155 },
+  shopify:    { label:"Shopify",    sublabel:"Agent Produit",             sym:"◈", color:"#E8A87C", r:50, x:615, y:155 },
+  email:      { label:"Email",      sublabel:"Agent Lancement",           sym:"◈", color:"#E8A87C", r:50, x:105, y:360 },
+  calendrier: { label:"Calendrier", sublabel:"Agent Éditorial",           sym:"◈", color:"#E8A87C", r:50, x:695, y:360 },
+  tendances:  { label:"Tendances",  sublabel:"Agent Veille",              sym:"◇", color:"#7CB9A8", r:44, x:220, y:490 },
+  chatbot:    { label:"Chatbot RAG",sublabel:"Agent Client",              sym:"◇", color:"#7CB9A8", r:44, x:400, y:530 },
+  b2b:        { label:"Prospection",sublabel:"Agent Commercial",          sym:"◇", color:"#7CB9A8", r:44, x:580, y:490 },
+  personnage: { label:"Personnage", sublabel:"Brand Avatar",              sym:"◉", color:"#C98CA8", r:44, x:400, y:110 },
+  rag:        { label:"Base RAG",   sublabel:"Chroma · Vecteurs",         sym:"⬡", color:"#8B9BCA", r:52, x:400, y:650 },
+};
+
+const EDGES = [
+  { f:"da_profile", t:"instagram",  p:true  },
+  { f:"da_profile", t:"shopify",    p:true  },
+  { f:"da_profile", t:"email",      p:true  },
+  { f:"da_profile", t:"calendrier", p:true  },
+  { f:"da_profile", t:"tendances",  p:true  },
+  { f:"da_profile", t:"chatbot",    p:true  },
+  { f:"da_profile", t:"b2b",        p:true  },
+  { f:"da_profile", t:"personnage", p:true  },
+  { f:"da_profile", t:"rag",        p:false },
+  { f:"chatbot",    t:"rag",        p:false },
+  { f:"shopify",    t:"rag",        p:false },
+  { f:"tendances",  t:"calendrier", p:false },
+  { f:"email",      t:"b2b",        p:false },
+];
+
+const DETAILS = {
+  da_profile: {
+    badge:"CŒUR DU SYSTÈME", title:"DA Profile — Directrice Artistique IA",
+    desc:"La couche d'identité de marque injectée automatiquement dans chaque prompt. 37 points de contrôle capturés une seule fois, utilisés par tous les agents.",
+    sections:[
+      { cat:"Identité de marque",         color:"#C9A84C", items:["Nom & histoire fondatrice","Mission & valeurs","Positionnement prix","Ancrage géographique","Année de création"] },
+      { cat:"Esthétique visuelle",         color:"#E8A87C", items:["Palette couleurs principale","Palette secondaire","Typographies brand","Style photographique","Mood board","Saisons dominantes"] },
+      { cat:"Ton & voix",                 color:"#C98CA8", items:["Registre de langage","Niveau de familiarité","Expressions signature","Mots interdits","Longueur de phrase"] },
+      { cat:"Cible & persona",             color:"#7CB9A8", items:["Tranche d'âge","CSP cible","Centres d'intérêt","Canaux de découverte","Douleurs & aspirations"] },
+      { cat:"Catalogue produit",           color:"#8B9BCA", items:["Catégories principales","Gamme de prix","Matières signature","Fabrication","Points de différence"] },
+      { cat:"Distribution",               color:"#C9A84C", items:["Canaux de vente","Marchés géographiques","Partenaires clés"] },
+      { cat:"Références",                 color:"#E8A87C", items:["Marques inspirantes","Anti-références","Concurrent direct"] },
+      { cat:"Contraintes opérationnelles",color:"#7CB9A8", items:["Délais de production","Stock disponible","Saisonnalité","Budget marketing"] },
+    ],
+  },
+  instagram: {
+    badge:"TIER 1 · CONTENU", title:"Agent Instagram",
+    desc:"Génère des captions optimisées, des hashtags ciblés et des plans de publication cohérents avec l'identité visuelle de la marque.",
+    features:["Captions par type de post (produit, lifestyle, coulisses, UGC)","Stratégie hashtag multiniveau (niche + volume)","Appels à l'action variés dans le ton brand","Déclinaisons story / carousel / reel"],
+    flow:["DA Profile injecté en system prompt","Brief utilisateur (type de post, produit, objectif)","Génération de 3 variations de caption","Sélection + ajustements manuels"],
+  },
+  shopify: {
+    badge:"TIER 1 · PRODUIT", title:"Agent Shopify",
+    desc:"Rédige des fiches produit SEO-friendly qui parlent le langage de la marque — ni trop commercial, ni trop générique.",
+    features:["Description courte (accroche émotionnelle)","Description longue structurée (matière, fabrication, usage)","Méta-titre & méta-description optimisés","Bullet points bénéfices","Champs Shopify directement remplis"],
+    flow:["Référence produit + photos en entrée","DA Profile appliqué automatiquement","Fiche générée en JSON Shopify-compatible","Import direct ou copier-coller"],
+  },
+  email: {
+    badge:"TIER 1 · LANCEMENT", title:"Agent Email",
+    desc:"Séquences email pour les lancements de collection, soldes, événements — avec le bon équilibre entre urgence et ton brand.",
+    features:["Email de teasing (J-7)","Email de lancement (J0)","Email de relance (J+3)","Email de dernière chance (J+7)","Lignes d'objet A/B testables"],
+    flow:["Saisie : collection, date, angle storytelling","DA Profile + ton brand appliqués","Séquence complète générée","Intégration Klaviyo / Mailchimp"],
+  },
+  calendrier: {
+    badge:"TIER 1 · ÉDITORIAL", title:"Agent Calendrier Éditorial",
+    desc:"Planifie 30 jours de contenu cross-canal aligné sur les temps forts commerciaux et les tendances détectées.",
+    features:["Grille mensuelle Instagram + Email","Synchronisation avec les lancements","Intégration des insights Tendances","Thèmes hebdomadaires cohérents"],
+    flow:["Input : mois cible + événements clés","Croisement avec Agent Tendances","Calendrier exportable (CSV / Notion)","Mise à jour hebdomadaire automatique"],
+  },
+  tendances: {
+    badge:"TIER 2 · VEILLE", title:"Agent Tendances",
+    desc:"Surveille Reddit, forums et sources mode/joaillerie en temps réel. Génère un rapport hebdomadaire de veille illustré.",
+    features:["Scraping RSS Reddit (r/femalefashionadvice, r/jewelry…)","Détection des signaux faibles émergents","Rapport HTML illustré par email","Score de pertinence par tendance"],
+    subagents:[{name:"Scraper RSS",desc:"Pull Reddit + sources spécialisées"},{name:"Classificateur",desc:"Catégorise par type de tendance"},{name:"Rédacteur",desc:"Génère le rapport via Claude Haiku"}],
+    flow:["Cron hebdomadaire (vendredi 8h)","Pull des 200 derniers posts pertinents","Clustering thématique automatique","Email rapport envoyé à la marque"],
+  },
+  chatbot: {
+    badge:"TIER 2 · CLIENT", title:"Agent Chatbot RAG",
+    desc:"Assistant client sur le site de la marque. Répond aux questions produit, taille, livraison — en restant dans le ton brand avec les vraies données.",
+    features:["Réponses ancrées dans le catalogue réel (RAG)","Ton 100% brand grâce au DA Profile","Gestion des FAQ automatique","Escalade vers humain si hors-périmètre"],
+    subagents:[{name:"Retriever",desc:"Recherche dans Chroma (embeddings)"},{name:"Reranker",desc:"Sélectionne les chunks les plus pertinents"},{name:"Générateur",desc:"Formule la réponse avec Claude"}],
+    flow:["Question visiteur reçue","Embedding + recherche vectorielle Chroma","Top 3 chunks injectés en contexte","Réponse dans le ton brand"],
+  },
+  b2b: {
+    badge:"TIER 2 · COMMERCIAL", title:"Agent Prospection B2B",
+    desc:"Identifie des revendeurs, boutiques multimarques et partenaires potentiels. Génère des emails de prospection personnalisés.",
+    features:["Scoring des prospects par pertinence brand","Email de présentation personnalisé","Suivi de relance automatisé","CRM-ready (export CSV)"],
+    flow:["Définition du profil revendeur idéal","Enrichissement des données prospects","Génération d'email avec angle brand","Séquence de suivi sur 3 touches"],
+  },
+  personnage: {
+    badge:"BRAND ASSET", title:"Personnage Illustré de Marque",
+    desc:"Un avatar unique généré par DALL-E 3 pour chaque marque. Crée l'attachement émotionnel et réduit le churn — la marque a 'son' personnage.",
+    features:["Génération initiale via DALL-E 3 (style cohérent brand)","Animation Lottie pour le widget site","Variations selon l'émotion / saison","Propriété exclusive de la marque cliente"],
+    flow:["DA Profile analysé (esthétique, cible, ton)","Prompt DALL-E 3 construit automatiquement","4 variations générées, 1 sélectionnée","Export PNG + fichier Lottie animé"],
+  },
+  rag: {
+    badge:"INFRASTRUCTURE", title:"Base de Connaissances — Chroma RAG",
+    desc:"Le socle de données vectorisées de la marque. Catalogue produit, FAQ, lookbooks, politiques — tout ce dont les agents ont besoin pour répondre avec précision.",
+    features:["Vectorisation automatique des documents uploadés","Recherche sémantique par similarité cosinus","Mise à jour incrémentale (nouveau produit = nouveau chunk)","Namespace par marque (isolation totale)"],
+    subagents:[{name:"Ingestion",desc:"PDF, CSV, texte → chunks vectorisés"},{name:"Index Chroma",desc:"Stockage + retrieval haute performance"},{name:"Cloudflare R2",desc:"Stockage des fichiers originaux"}],
+    flow:["Upload document (catalogue, FAQ, policy)","Découpage en chunks + embedding","Stockage dans Chroma (namespace marque)","Disponible immédiatement pour tous les agents"],
+  },
+};
+
+let selected = null;
+
+function getConnected(id) {
+  const s = new Set([id]);
+  EDGES.forEach(e => { if(e.f===id) s.add(e.t); if(e.t===id) s.add(e.f); });
+  return s;
+}
+
+function svg(tag, attrs) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k,v));
+  return el;
+}
+
+function drawEdges() {
+  const g = document.getElementById("edges");
+  g.innerHTML = "";
+  const conn = selected ? getConnected(selected) : null;
+  EDGES.forEach(e => {
+    const f = NODES[e.f], t = NODES[e.t];
+    const active = !selected || selected===e.f || selected===e.t;
+    const line = svg("line", {
+      x1:f.x, y1:f.y, x2:t.x, y2:t.y,
+      stroke: e.p ? "#C9A84C" : "#8B9BCA",
+      "stroke-width": e.p ? 1.2 : 0.8,
+      "stroke-dasharray": e.p ? "none" : "4 6",
+      opacity: active ? (e.p ? 0.5 : 0.25) : 0.05,
+      style: "transition: opacity 0.3s"
+    });
+    g.appendChild(line);
+  });
+}
+
+function drawNodes() {
+  const g = document.getElementById("nodes");
+  g.innerHTML = "";
+  const conn = selected ? getConnected(selected) : new Set();
+
+  Object.entries(NODES).forEach(([id, n]) => {
+    const dimmed = selected && !conn.has(id);
+    const isSel = selected === id;
+    const opacity = dimmed ? 0.2 : 1;
+
+    const group = svg("g", { transform:`translate(${n.x},${n.y})`, class:"node-group", "data-id":id });
+    group.style.cursor = "pointer";
+    group.style.opacity = opacity;
+    group.style.transition = "opacity 0.3s";
+
+    // Glow
+    const glow = svg("circle", { r:n.r+20, fill:n.color, opacity: isSel?0.13:0.06, filter:"url(#glow)" });
+    group.appendChild(glow);
+
+    // Main circle
+    const circle = svg("circle", {
+      r:n.r, fill:"#0D0D1A", stroke:n.color,
+      "stroke-width": isSel ? 2.5 : 1.2,
+    });
+    circle.style.transition = "all 0.2s ease";
+    group.appendChild(circle);
+
+    // Pulse rings for DA Profile when nothing selected
+    if(id === "da_profile" && !selected) {
+      const r1 = svg("circle", { r:n.r+14, fill:"none", stroke:n.color, "stroke-width":0.7, opacity:0.25 });
+      r1.innerHTML = `<animate attributeName="r" values="${n.r+8};${n.r+22};${n.r+8}" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.25;0;0.25" dur="3s" repeatCount="indefinite"/>`;
+      group.appendChild(r1);
+      const r2 = svg("circle", { r:n.r+28, fill:"none", stroke:n.color, "stroke-width":0.4, opacity:0.12 });
+      r2.innerHTML = `<animate attributeName="r" values="${n.r+22};${n.r+38};${n.r+22}" dur="3s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.12;0;0.12" dur="3s" begin="1s" repeatCount="indefinite"/>`;
+      group.appendChild(r2);
+    }
+
+    // Symbol
+    const sym = svg("text", { "text-anchor":"middle", "dominant-baseline":"middle", y:-10, "font-size": id==="da_profile"?22:16, fill:n.color, style:`font-family:'DM Mono',monospace` });
+    sym.textContent = n.sym;
+    group.appendChild(sym);
+
+    // Label
+    const lbl = svg("text", { "text-anchor":"middle", "dominant-baseline":"middle", y: id==="da_profile"?8:6, "font-size": id==="da_profile"?11:9, fill:n.color, style:`font-family:'Cormorant Garant',serif;font-weight:500` });
+    lbl.textContent = n.label;
+    group.appendChild(lbl);
+
+    if(id==="da_profile") {
+      const sub = svg("text", { "text-anchor":"middle", y:22, "font-size":7, fill:n.color, opacity:0.5, style:`font-family:'DM Mono',monospace` });
+      sub.textContent = "37 points";
+      group.appendChild(sub);
+    } else if(n.sublabel) {
+      const sub = svg("text", { "text-anchor":"middle", y:n.r+15, "font-size":7.5, fill:n.color, opacity:0.45, style:`font-family:'DM Mono',monospace` });
+      sub.textContent = n.sublabel;
+      group.appendChild(sub);
+    }
+
+    // Hover
+    group.addEventListener("mouseenter", () => {
+      circle.setAttribute("transform", "scale(1.07)");
+      circle.style.transformOrigin = "center";
+      glow.setAttribute("opacity", 0.15);
+    });
+    group.addEventListener("mouseleave", () => {
+      circle.setAttribute("transform", "scale(1)");
+      glow.setAttribute("opacity", isSel ? 0.13 : 0.06);
+    });
+
+    group.addEventListener("click", () => selectNode(id));
+    g.appendChild(group);
+  });
+}
+
+function selectNode(id) {
+  if(selected === id) { closePanel(); return; }
+  selected = id;
+  openPanel(id);
+  drawEdges();
+  drawNodes();
+}
+
+function openPanel(id) {
+  const d = DETAILS[id];
+  const n = NODES[id];
+  document.getElementById("empty-state").style.display = "none";
+  const panel = document.getElementById("panel");
+  panel.style.display = "flex";
+  document.getElementById("panel-accent").style.background = `linear-gradient(90deg,${n.color},transparent)`;
+  document.getElementById("panel-badge").style.color = n.color;
+  document.getElementById("panel-badge").textContent = d.badge;
+  document.getElementById("panel-title").textContent = d.title;
+  document.getElementById("panel-desc").textContent = d.desc;
+  panel.style.borderLeftColor = n.color + "20";
+
+  // Scrollbar color
+  document.getElementById("panel-body").style.cssText += `scrollbar-color:${n.color}44 transparent`;
+
+  const content = document.getElementById("panel-content");
+  content.innerHTML = "";
+
+  // Sections (DA Profile)
+  if(d.sections) {
+    d.sections.forEach(sec => {
+      const div = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = "section-title";
+      title.style.color = sec.color;
+      title.textContent = sec.cat.toUpperCase();
+      div.appendChild(title);
+      const wrap = document.createElement("div");
+      wrap.className = "tags-wrap";
+      sec.items.forEach(item => {
+        const tag = document.createElement("div");
+        tag.className = "tag-item";
+        tag.style.background = sec.color + "10";
+        tag.style.border = `1px solid ${sec.color}28`;
+        tag.style.color = sec.color;
+        tag.textContent = item;
+        wrap.appendChild(tag);
+      });
+      div.appendChild(wrap);
+      content.appendChild(div);
+    });
+  }
+
+  // Features
+  if(d.features) {
+    const sec = document.createElement("div");
+    sec.className = "mb16";
+    const t = document.createElement("div");
+    t.className = "section-title";
+    t.style.color = n.color;
+    t.textContent = "FONCTIONNALITÉS";
+    sec.appendChild(t);
+    d.features.forEach(f => {
+      const item = document.createElement("div");
+      item.className = "feature-item";
+      item.innerHTML = `<span class="feature-dot" style="color:${n.color}">◈</span><span class="feature-text">${f}</span>`;
+      sec.appendChild(item);
+    });
+    content.appendChild(sec);
+  }
+
+  // Subagents
+  if(d.subagents) {
+    const sec = document.createElement("div");
+    sec.className = "mb16";
+    const t = document.createElement("div");
+    t.className = "section-title";
+    t.style.color = n.color;
+    t.textContent = "SOUS-AGENTS";
+    sec.appendChild(t);
+    d.subagents.forEach(sa => {
+      const item = document.createElement("div");
+      item.className = "subagent-item";
+      item.style.background = n.color + "08";
+      item.style.border = `1px solid ${n.color}20`;
+      item.innerHTML = `<div class="subagent-name" style="color:${n.color}">${sa.name}</div><div class="subagent-desc">${sa.desc}</div>`;
+      sec.appendChild(item);
+    });
+    content.appendChild(sec);
+  }
+
+  // Flow
+  if(d.flow) {
+    const sec = document.createElement("div");
+    const t = document.createElement("div");
+    t.className = "section-title";
+    t.style.color = n.color;
+    t.textContent = "FLUX D'EXÉCUTION";
+    sec.appendChild(t);
+    d.flow.forEach((step, i) => {
+      const item = document.createElement("div");
+      item.className = "flow-item";
+      item.innerHTML = `<div class="flow-num" style="border:1px solid ${n.color}44;color:${n.color}">${i+1}</div><span class="flow-text">${step}</span>`;
+      sec.appendChild(item);
+    });
+    content.appendChild(sec);
+  }
+}
+
+function closePanel() {
+  selected = null;
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("empty-state").style.display = "flex";
+  drawEdges();
+  drawNodes();
+}
+
+// Init
+drawEdges();
+drawNodes();
+</script>
+</body>
+</html>
